@@ -11,9 +11,9 @@ const client = new Client({
   ],
 });
 
-const grok = new OpenAI({
-  apiKey: process.env["XAI_API_KEY"],
-  baseURL: "https://api.x.ai/v1",
+const groq = new OpenAI({
+  apiKey: process.env["GROQ_API_KEY"],
+  baseURL: "https://api.groq.com/openai/v1",
 });
 
 client.once(Events.ClientReady, (readyClient) => {
@@ -40,13 +40,13 @@ client.on(Events.MessageCreate, async (message: Message) => {
   try {
     await message.channel.sendTyping();
 
-    const response = await grok.chat.completions.create({
-      model: "grok-3",
+    const response = await groq.chat.completions.create({
+      model: "llama-3.3-70b-versatile",
       messages: [
         {
           role: "system",
           content:
-            "Bạn là trợ lý AI thân thiện trên Discord, được cung cấp bởi Grok (xAI). Trả lời ngắn gọn và hữu ích.",
+            "Bạn là trợ lý AI thân thiện trên Discord. Trả lời ngắn gọn và hữu ích.",
         },
         { role: "user", content },
       ],
@@ -67,7 +67,7 @@ client.on(Events.MessageCreate, async (message: Message) => {
       await message.reply(reply);
     }
   } catch (err) {
-    logger.error({ err }, "Error calling Grok API");
+    logger.error({ err }, "Error calling Groq API");
     await message.reply("Có lỗi xảy ra. Vui lòng thử lại sau.");
   }
 });
