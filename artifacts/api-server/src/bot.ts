@@ -8,6 +8,8 @@ import {
   Routes,
   SlashCommandBuilder,
   ChatInputCommandInteraction,
+  GuildChannel,
+  ChannelType,
 } from "discord.js";
 import OpenAI from "openai";
 import { logger } from "./lib/logger";
