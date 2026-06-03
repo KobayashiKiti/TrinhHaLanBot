@@ -31,6 +31,7 @@ function save(config: Config): void {
 export function disableChannel(guildId: string, channelId: string): void {
   const config = load();
   if (!config[guildId]) config[guildId] = { disabledChannels: [] };
+  if (!config[guildId].disabledChannels) config[guildId].disabledChannels = [];
   if (!config[guildId].disabledChannels.includes(channelId)) {
     config[guildId].disabledChannels.push(channelId);
     save(config);
@@ -40,6 +41,7 @@ export function disableChannel(guildId: string, channelId: string): void {
 export function enableChannel(guildId: string, channelId: string): void {
   const config = load();
   if (!config[guildId]) return;
+  if (!config[guildId].disabledChannels) config[guildId].disabledChannels = [];
   config[guildId].disabledChannels = config[guildId].disabledChannels.filter(
     (id) => id !== channelId,
   );
