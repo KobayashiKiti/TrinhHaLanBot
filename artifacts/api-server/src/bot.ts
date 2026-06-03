@@ -1,6 +1,12 @@
-import { Client, Events, GatewayIntentBits, Message } from "discord.js";
+import { Client, Events, GatewayIntentBits, Message, PermissionFlagsBits } from "discord.js";
 import OpenAI from "openai";
 import { logger } from "./lib/logger";
+import {
+  enableChannel,
+  disableChannel,
+  isChannelEnabled,
+  getEnabledChannels,
+} from "./channel-config";
 
 const client = new Client({
   intents: [
@@ -23,10 +29,66 @@ client.once(Events.ClientReady, (readyClient) => {
 client.on(Events.MessageCreate, async (message: Message) => {
   if (message.author.bot) return;
 
-  const isMentioned = client.user && message.mentions.has(client.user);
   const isDM = !message.guild;
+  const guildId = message.guild?.id ?? null;
+  const channelId = message.channelId;
 
+  const lower = message.content.trim().toLowerCase();
+
+  if (!isDM && lower.startsWith("!bot")) {
+    const member = message.member;
+    const hasPermission = member?.permissions.has(PermissionFlagsBits.ManageChannels);
+
+    if (!hasPermission) {
+      await message.reply("❌ Bạn cần quyền **Manage Channels** để dùng lệnh này.");
+      return;
+    }
+
+    if (lower === "!bot on") {
+      enableChannel(guildId!, channelId);
+      await message.reply("✅ Bot đã được **bật** ở kênh này.");
+      return;
+    }
+
+    if (lower === "!bot off") {
+      disableChannel(guildId!, channelId);
+      const enabled = getEnabledChannels(guildId!);
+      if (enabled.length === 0) {
+        await message.reply("🔕 Bot đã được **tắt** ở kênh này. (Hiện không có kênh nào được bật → bot sẽ phản hồi ở tất cả kênh khi được mention)");
+      } else {
+        await message.reply(`🔕 Bot đã được **tắt** ở kênh này. Bot còn bật ở: ${enabled.map((id) => `<#${id}>`).join(", ")}`);
+      }
+      return;
+    }
+
+    if (lower === "!bot status") {
+      const enabled = getEnabledChannels(guildId!);
+      if (enabled.length === 0) {
+        await message.reply("ℹ️ Bot đang phản hồi ở **tất cả kênh** (chưa giới hạn kênh nào).");
+      } else {
+        await message.reply(`ℹ️ Bot chỉ phản hồi ở: ${enabled.map((id) => `<#${id}>`).join(", ")}`);
+      }
+      return;
+    }
+
+    if (lower === "!bot help") {
+      await message.reply(
+        "**Lệnh quản lý kênh** (cần quyền Manage Channels):\n" +
+        "`!bot on` — Bật bot ở kênh này\n" +
+        "`!bot off` — Tắt bot ở kênh này\n" +
+        "`!bot status` — Xem kênh nào đang bật\n" +
+        "`!bot help` — Hiện trợ giúp"
+      );
+      return;
+    }
+  }
+
+  const isMentioned = client.user && message.mentions.has(client.user);
   if (!isMentioned && !isDM) return;
+
+  if (!isChannelEnabled(guildId, channelId)) {
+    return;
+  }
 
   const content = message.content
     .replace(`<@${client.user?.id}>`, "")
