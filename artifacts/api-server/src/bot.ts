@@ -90,9 +90,12 @@ async function handleSlashCommand(interaction: ChatInputCommandInteraction): Pro
   }
 }
 
+const delay = (ms: number) => new Promise((res) => setTimeout(res, ms));
+
 async function replyAI(message: Message, content: string): Promise<void> {
   try {
     await message.channel.sendTyping();
+    await delay(1000 + Math.random() * 1000);
     const response = await groq.chat.completions.create({
       model: "llama-3.3-70b-versatile",
       messages: [
