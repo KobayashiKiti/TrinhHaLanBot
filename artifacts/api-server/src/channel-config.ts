@@ -3,12 +3,7 @@ import { logger } from "./lib/logger";
 
 const CONFIG_FILE = "./channel-config.json";
 
-type GuildConfig = {
-  autoChannels: string[];
-  disabledChannels: string[];
-};
-
-type Config = Record<string, GuildConfig>;
+type Config = Record<string, string[]>;
 
 function load(): Config {
   try {
@@ -29,47 +24,28 @@ function save(config: Config): void {
   }
 }
 
-function getGuild(config: Config, guildId: string): GuildConfig {
-  if (!config[guildId]) {
-    config[guildId] = { autoChannels: [], disabledChannels: [] };
-  }
-  if (!config[guildId].autoChannels) config[guildId].autoChannels = [];
-  if (!config[guildId].disabledChannels) config[guildId].disabledChannels = [];
-  return config[guildId];
-}
-
 export function enableChannel(guildId: string, channelId: string): void {
   const config = load();
-  const guild = getGuild(config, guildId);
-  if (!guild.autoChannels.includes(channelId)) guild.autoChannels.push(channelId);
-  guild.disabledChannels = guild.disabledChannels.filter((id) => id !== channelId);
-  save(config);
+  if (!config[guildId]) config[guildId] = [];
+  if (!config[guildId].includes(channelId)) {
+    config[guildId].push(channelId);
+    save(config);
+  }
 }
 
 export function disableChannel(guildId: string, channelId: string): void {
   const config = load();
-  const guild = getGuild(config, guildId);
-  guild.autoChannels = guild.autoChannels.filter((id) => id !== channelId);
-  if (!guild.disabledChannels.includes(channelId)) guild.disabledChannels.push(channelId);
+  if (!config[guildId]) return;
+  config[guildId] = config[guildId].filter((id) => id !== channelId);
   save(config);
 }
 
 export function isAutoChannel(guildId: string, channelId: string): boolean {
   const config = load();
-  return config[guildId]?.autoChannels?.includes(channelId) ?? false;
-}
-
-export function isDisabledChannel(guildId: string, channelId: string): boolean {
-  const config = load();
-  return config[guildId]?.disabledChannels?.includes(channelId) ?? false;
+  return config[guildId]?.includes(channelId) ?? false;
 }
 
 export function getAutoChannels(guildId: string): string[] {
   const config = load();
-  return config[guildId]?.autoChannels ?? [];
-}
-
-export function getDisabledChannels(guildId: string): string[] {
-  const config = load();
-  return config[guildId]?.disabledChannels ?? [];
+  return config[guildId] ?? [];
 }

@@ -15,9 +15,7 @@ import {
   enableChannel,
   disableChannel,
   isAutoChannel,
-  isDisabledChannel,
   getAutoChannels,
-  getDisabledChannels,
 } from "./channel-config";
 
 const client = new Client({
@@ -37,15 +35,15 @@ const groq = new OpenAI({
 const commands = [
   new SlashCommandBuilder()
     .setName("bot-on")
-    .setDescription("Bật bot tự trả lời mọi tin nhắn ở kênh này (không cần mention)")
+    .setDescription("Bật bot tự trả lời mọi tin nhắn ở kênh này")
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageChannels),
   new SlashCommandBuilder()
     .setName("bot-off")
-    .setDescription("Tắt bot hoàn toàn ở kênh này")
+    .setDescription("Tắt bot ở kênh này")
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageChannels),
   new SlashCommandBuilder()
     .setName("bot-status")
-    .setDescription("Xem trạng thái bot theo kênh")
+    .setDescription("Xem kênh nào đang bật")
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageChannels),
 ].map((cmd) => cmd.toJSON());
 
@@ -76,47 +74,32 @@ async function handleSlashCommand(interaction: ChatInputCommandInteraction): Pro
 
   if (interaction.commandName === "bot-on") {
     enableChannel(guildId, channelId);
-    await interaction.reply({ content: "✅ Bot sẽ **tự trả lời mọi tin nhắn** ở kênh này (không cần mention).", ephemeral: true });
+    await interaction.reply({ content: "✅ Bot đã **bật** ở kênh này — tự trả lời mọi tin nhắn.", ephemeral: true });
   } else if (interaction.commandName === "bot-off") {
     disableChannel(guildId, channelId);
-    await interaction.reply({ content: "🔕 Bot đã **tắt hoàn toàn** ở kênh này.", ephemeral: true });
+    await interaction.reply({ content: "🔕 Bot đã **tắt** ở kênh này.", ephemeral: true });
   } else if (interaction.commandName === "bot-status") {
     const auto = getAutoChannels(guildId);
-    const disabled = getDisabledChannels(guildId);
-    const lines = [
-      auto.length > 0
-        ? `✅ **Tự trả lời:** ${auto.map((id) => `<#${id}>`).join(", ")}`
-        : "✅ **Tự trả lời:** (không có — bot chỉ phản hồi khi được mention)",
-      disabled.length > 0
-        ? `🔕 **Đã tắt:** ${disabled.map((id) => `<#${id}>`).join(", ")}`
-        : "🔕 **Đã tắt:** (không có)",
-    ];
-    await interaction.reply({ content: lines.join("\n"), ephemeral: true });
+    if (auto.length === 0) {
+      await interaction.reply({ content: "ℹ️ Bot đang **tắt ở tất cả kênh**.", ephemeral: true });
+    } else {
+      await interaction.reply({ content: `ℹ️ Bot đang bật ở: ${auto.map((id) => `<#${id}>`).join(", ")}`, ephemeral: true });
+    }
   }
-}
-
-async function askAI(userContent: string): Promise<string | null> {
-  const response = await groq.chat.completions.create({
-    model: "llama-3.3-70b-versatile",
-    messages: [
-      {
-        role: "system",
-        content: "Bạn là trợ lý AI thân thiện trên Discord. Trả lời ngắn gọn và hữu ích.",
-      },
-      { role: "user", content: userContent },
-    ],
-  });
-  return response.choices[0]?.message?.content ?? null;
 }
 
 async function replyAI(message: Message, content: string): Promise<void> {
   try {
     await message.channel.sendTyping();
-    const reply = await askAI(content);
-    if (!reply) {
-      await message.reply("Xin lỗi, tôi không thể trả lời ngay lúc này.");
-      return;
-    }
+    const response = await groq.chat.completions.create({
+      model: "llama-3.3-70b-versatile",
+      messages: [
+        { role: "system", content: "Bạn là trợ lý AI thân thiện trên Discord. Trả lời ngắn gọn và hữu ích." },
+        { role: "user", content },
+      ],
+    });
+    const reply = response.choices[0]?.message?.content;
+    if (!reply) { await message.reply("Xin lỗi, tôi không thể trả lời ngay lúc này."); return; }
     if (reply.length > 2000) {
       const chunks = reply.match(/.{1,2000}/gs) ?? [];
       for (const chunk of chunks) await message.reply(chunk);
@@ -149,76 +132,36 @@ client.on(Events.MessageCreate, async (message: Message) => {
   const channelId = message.channelId;
   const lower = message.content.trim().toLowerCase();
 
-  if (!isDM && lower.startsWith("!bot")) {
-    const hasPermission = message.member?.permissions.has(PermissionFlagsBits.ManageChannels);
-    if (!hasPermission) {
-      await message.reply("❌ Bạn cần quyền **Manage Channels** để dùng lệnh này.");
-      return;
-    }
-    if (lower === "!bot on") {
-      enableChannel(guildId!, channelId);
-      await message.reply("✅ Bot sẽ **tự trả lời mọi tin nhắn** ở kênh này.");
-      return;
-    }
-    if (lower === "!bot off") {
-      disableChannel(guildId!, channelId);
-      await message.reply("🔕 Bot đã **tắt hoàn toàn** ở kênh này.");
-      return;
-    }
-    if (lower === "!bot status") {
-      const auto = getAutoChannels(guildId!);
-      const disabled = getDisabledChannels(guildId!);
-      await message.reply(
-        (auto.length > 0 ? `✅ Tự trả lời: ${auto.map((id) => `<#${id}>`).join(", ")}` : "✅ Tự trả lời: (không có)") +
-        "\n" +
-        (disabled.length > 0 ? `🔕 Đã tắt: ${disabled.map((id) => `<#${id}>`).join(", ")}` : "🔕 Đã tắt: (không có)")
-      );
-      return;
-    }
-    if (lower === "!bot help") {
-      await message.reply(
-        "**Lệnh quản lý:**\n" +
-        "`/bot-on` — Bật tự trả lời mọi tin nhắn ở kênh này\n" +
-        "`/bot-off` — Tắt bot hoàn toàn ở kênh này\n" +
-        "`/bot-status` — Xem trạng thái\n\n" +
-        "_Kênh không bật/tắt: bot chỉ phản hồi khi được @mention_"
-      );
-      return;
-    }
-  }
-
+  // DM: always reply
   if (isDM) {
     const content = message.content.trim();
     if (content) await replyAI(message, content);
     return;
   }
 
-  if (isDisabledChannel(guildId!, channelId)) return;
-
-  if (isAutoChannel(guildId!, channelId)) {
-    const content = message.content.trim();
-    if (content) await replyAI(message, content);
+  // !bot prefix commands (backup for admins)
+  if (lower.startsWith("!bot")) {
+    const hasPermission = message.member?.permissions.has(PermissionFlagsBits.ManageChannels);
+    if (!hasPermission) { await message.reply("❌ Bạn cần quyền **Manage Channels**."); return; }
+    if (lower === "!bot on") { enableChannel(guildId!, channelId); await message.reply("✅ Bot đã bật ở kênh này."); return; }
+    if (lower === "!bot off") { disableChannel(guildId!, channelId); await message.reply("🔕 Bot đã tắt ở kênh này."); return; }
+    if (lower === "!bot status") {
+      const auto = getAutoChannels(guildId!);
+      await message.reply(auto.length === 0 ? "ℹ️ Bot tắt ở tất cả kênh." : `ℹ️ Bật ở: ${auto.map((id) => `<#${id}>`).join(", ")}`);
+      return;
+    }
     return;
   }
 
-  const isMentioned = client.user && message.mentions.has(client.user);
-  if (!isMentioned) return;
+  // Server: only respond in auto channels, completely silent elsewhere
+  if (!isAutoChannel(guildId!, channelId)) return;
 
-  const content = message.content.replace(`<@${client.user?.id}>`, "").trim();
-  if (!content) {
-    await message.reply("Bạn muốn hỏi gì?");
-    return;
-  }
-  await replyAI(message, content);
+  const content = message.content.trim();
+  if (content) await replyAI(message, content);
 });
 
 export function startBot(): void {
   const token = process.env["DISCORD_TOKEN"];
-  if (!token) {
-    logger.warn("DISCORD_TOKEN not set — Discord bot will not start");
-    return;
-  }
-  client.login(token).catch((err) => {
-    logger.error({ err }, "Failed to login to Discord");
-  });
+  if (!token) { logger.warn("DISCORD_TOKEN not set — Discord bot will not start"); return; }
+  client.login(token).catch((err) => { logger.error({ err }, "Failed to login to Discord"); });
 }
