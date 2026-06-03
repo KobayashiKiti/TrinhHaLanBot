@@ -126,6 +126,14 @@ client.on(Events.InteractionCreate, async (interaction) => {
   });
 });
 
+client.on(Events.ChannelCreate, async (channel: GuildChannel) => {
+  if (channel.type !== ChannelType.GuildText) return;
+  if (!channel.name.toLowerCase().includes("ticket")) return;
+  enableChannel(channel.guild.id, channel.id);
+  logger.info({ channel: channel.name }, "Auto-enabled bot in new ticket channel");
+  await channel.send("🤖 Bot đã tự động bật trong kênh ticket này. Mod có thể dùng `/bot-off` để tắt.").catch(() => {});
+});
+
 client.on(Events.MessageCreate, async (message: Message) => {
   if (message.author.bot) return;
 
