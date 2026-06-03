@@ -38,7 +38,7 @@ client.on(Events.MessageCreate, async (message: Message) => {
     await message.channel.sendTyping();
 
     const response = await genai.models.generateContent({
-      model: "gemini-2.0-flash",
+      model: "gemini-1.5-flash",
       contents: content,
       config: {
         systemInstruction:
