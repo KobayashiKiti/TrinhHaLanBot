@@ -4,7 +4,7 @@ import { logger } from "./lib/logger";
 const CONFIG_FILE = "./channel-config.json";
 
 type GuildConfig = {
-  enabledChannels: string[];
+  disabledChannels: string[];
 };
 
 type Config = Record<string, GuildConfig>;
@@ -28,19 +28,19 @@ function save(config: Config): void {
   }
 }
 
-export function enableChannel(guildId: string, channelId: string): void {
+export function disableChannel(guildId: string, channelId: string): void {
   const config = load();
-  if (!config[guildId]) config[guildId] = { enabledChannels: [] };
-  if (!config[guildId].enabledChannels.includes(channelId)) {
-    config[guildId].enabledChannels.push(channelId);
+  if (!config[guildId]) config[guildId] = { disabledChannels: [] };
+  if (!config[guildId].disabledChannels.includes(channelId)) {
+    config[guildId].disabledChannels.push(channelId);
     save(config);
   }
 }
 
-export function disableChannel(guildId: string, channelId: string): void {
+export function enableChannel(guildId: string, channelId: string): void {
   const config = load();
   if (!config[guildId]) return;
-  config[guildId].enabledChannels = config[guildId].enabledChannels.filter(
+  config[guildId].disabledChannels = config[guildId].disabledChannels.filter(
     (id) => id !== channelId,
   );
   save(config);
@@ -52,12 +52,11 @@ export function isChannelEnabled(
 ): boolean {
   if (!guildId) return true;
   const config = load();
-  const guildConfig = config[guildId];
-  if (!guildConfig || guildConfig.enabledChannels.length === 0) return true;
-  return guildConfig.enabledChannels.includes(channelId);
+  const disabled = config[guildId]?.disabledChannels ?? [];
+  return !disabled.includes(channelId);
 }
 
-export function getEnabledChannels(guildId: string): string[] {
+export function getDisabledChannels(guildId: string): string[] {
   const config = load();
-  return config[guildId]?.enabledChannels ?? [];
+  return config[guildId]?.disabledChannels ?? [];
 }

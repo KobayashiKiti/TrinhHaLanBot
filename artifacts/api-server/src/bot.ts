@@ -15,7 +15,7 @@ import {
   enableChannel,
   disableChannel,
   isChannelEnabled,
-  getEnabledChannels,
+  getDisabledChannels,
 } from "./channel-config";
 
 const client = new Client({
@@ -72,18 +72,13 @@ async function handleSlashCommand(interaction: ChatInputCommandInteraction): Pro
     await interaction.reply({ content: "✅ Bot đã được **bật** ở kênh này.", ephemeral: true });
   } else if (interaction.commandName === "bot-off") {
     disableChannel(guildId!, channelId);
-    const enabled = getEnabledChannels(guildId!);
-    if (enabled.length === 0) {
-      await interaction.reply({ content: "🔕 Bot đã **tắt** ở kênh này. (Chưa giới hạn → bot phản hồi tất cả kênh)", ephemeral: true });
-    } else {
-      await interaction.reply({ content: `🔕 Bot đã **tắt** ở kênh này. Bot còn bật ở: ${enabled.map((id) => `<#${id}>`).join(", ")}`, ephemeral: true });
-    }
+    await interaction.reply({ content: "🔕 Bot đã **tắt** ở kênh này — sẽ không phản hồi dù bị mention.", ephemeral: true });
   } else if (interaction.commandName === "bot-status") {
-    const enabled = getEnabledChannels(guildId!);
-    if (enabled.length === 0) {
-      await interaction.reply({ content: "ℹ️ Bot đang phản hồi ở **tất cả kênh** (chưa giới hạn).", ephemeral: true });
+    const disabled = getDisabledChannels(guildId!);
+    if (disabled.length === 0) {
+      await interaction.reply({ content: "ℹ️ Bot đang phản hồi ở **tất cả kênh**.", ephemeral: true });
     } else {
-      await interaction.reply({ content: `ℹ️ Bot chỉ phản hồi ở: ${enabled.map((id) => `<#${id}>`).join(", ")}`, ephemeral: true });
+      await interaction.reply({ content: `ℹ️ Bot đang **tắt** ở: ${disabled.map((id) => `<#${id}>`).join(", ")}`, ephemeral: true });
     }
   }
 }
@@ -125,18 +120,14 @@ client.on(Events.MessageCreate, async (message: Message) => {
     }
     if (lower === "!bot off") {
       disableChannel(guildId!, channelId);
-      const enabled = getEnabledChannels(guildId!);
-      await message.reply(enabled.length === 0
-        ? "🔕 Bot đã **tắt** ở kênh này. (Chưa giới hạn → bot phản hồi tất cả kênh)"
-        : `🔕 Bot đã **tắt** ở kênh này. Bot còn bật ở: ${enabled.map((id) => `<#${id}>`).join(", ")}`
-      );
+      await message.reply("🔕 Bot đã **tắt** ở kênh này — sẽ không phản hồi dù bị mention.");
       return;
     }
     if (lower === "!bot status") {
-      const enabled = getEnabledChannels(guildId!);
-      await message.reply(enabled.length === 0
+      const disabled = getDisabledChannels(guildId!);
+      await message.reply(disabled.length === 0
         ? "ℹ️ Bot đang phản hồi ở **tất cả kênh**."
-        : `ℹ️ Bot chỉ phản hồi ở: ${enabled.map((id) => `<#${id}>`).join(", ")}`
+        : `ℹ️ Bot đang **tắt** ở: ${disabled.map((id) => `<#${id}>`).join(", ")}`
       );
       return;
     }
