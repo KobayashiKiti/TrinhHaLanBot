@@ -1,4 +1,14 @@
-import { Client, Events, GatewayIntentBits, Message, PermissionFlagsBits } from "discord.js";
+import {
+  Client,
+  Events,
+  GatewayIntentBits,
+  Message,
+  PermissionFlagsBits,
+  REST,
+  Routes,
+  SlashCommandBuilder,
+  ChatInputCommandInteraction,
+} from "discord.js";
 import OpenAI from "openai";
 import { logger } from "./lib/logger";
 import {
@@ -22,8 +32,73 @@ const groq = new OpenAI({
   baseURL: "https://api.groq.com/openai/v1",
 });
 
-client.once(Events.ClientReady, (readyClient) => {
+const commands = [
+  new SlashCommandBuilder()
+    .setName("bot-on")
+    .setDescription("Bật bot ở kênh hiện tại")
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageChannels),
+  new SlashCommandBuilder()
+    .setName("bot-off")
+    .setDescription("Tắt bot ở kênh hiện tại")
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageChannels),
+  new SlashCommandBuilder()
+    .setName("bot-status")
+    .setDescription("Xem kênh nào đang bật")
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageChannels),
+].map((cmd) => cmd.toJSON());
+
+async function registerCommands(token: string, clientId: string): Promise<void> {
+  const rest = new REST().setToken(token);
+  try {
+    await rest.put(Routes.applicationCommands(clientId), { body: commands });
+    logger.info("Slash commands registered");
+  } catch (err) {
+    logger.error({ err }, "Failed to register slash commands");
+  }
+}
+
+async function handleSlashCommand(interaction: ChatInputCommandInteraction): Promise<void> {
+  const guildId = interaction.guildId;
+  const channelId = interaction.channelId;
+  const hasPermission = interaction.memberPermissions?.has(PermissionFlagsBits.ManageChannels);
+
+  if (!hasPermission) {
+    await interaction.reply({ content: "❌ Bạn cần quyền **Manage Channels** để dùng lệnh này.", ephemeral: true });
+    return;
+  }
+
+  if (interaction.commandName === "bot-on") {
+    enableChannel(guildId!, channelId);
+    await interaction.reply({ content: "✅ Bot đã được **bật** ở kênh này.", ephemeral: true });
+  } else if (interaction.commandName === "bot-off") {
+    disableChannel(guildId!, channelId);
+    const enabled = getEnabledChannels(guildId!);
+    if (enabled.length === 0) {
+      await interaction.reply({ content: "🔕 Bot đã **tắt** ở kênh này. (Chưa giới hạn → bot phản hồi tất cả kênh)", ephemeral: true });
+    } else {
+      await interaction.reply({ content: `🔕 Bot đã **tắt** ở kênh này. Bot còn bật ở: ${enabled.map((id) => `<#${id}>`).join(", ")}`, ephemeral: true });
+    }
+  } else if (interaction.commandName === "bot-status") {
+    const enabled = getEnabledChannels(guildId!);
+    if (enabled.length === 0) {
+      await interaction.reply({ content: "ℹ️ Bot đang phản hồi ở **tất cả kênh** (chưa giới hạn).", ephemeral: true });
+    } else {
+      await interaction.reply({ content: `ℹ️ Bot chỉ phản hồi ở: ${enabled.map((id) => `<#${id}>`).join(", ")}`, ephemeral: true });
+    }
+  }
+}
+
+client.once(Events.ClientReady, async (readyClient) => {
   logger.info({ tag: readyClient.user.tag }, "Discord bot is ready");
+  const token = process.env["DISCORD_TOKEN"]!;
+  await registerCommands(token, readyClient.user.id);
+});
+
+client.on(Events.InteractionCreate, async (interaction) => {
+  if (!interaction.isChatInputCommand()) return;
+  await handleSlashCommand(interaction).catch((err) => {
+    logger.error({ err }, "Error handling slash command");
+  });
 });
 
 client.on(Events.MessageCreate, async (message: Message) => {
@@ -32,7 +107,6 @@ client.on(Events.MessageCreate, async (message: Message) => {
   const isDM = !message.guild;
   const guildId = message.guild?.id ?? null;
   const channelId = message.channelId;
-
   const lower = message.content.trim().toLowerCase();
 
   if (!isDM && lower.startsWith("!bot")) {
@@ -49,35 +123,29 @@ client.on(Events.MessageCreate, async (message: Message) => {
       await message.reply("✅ Bot đã được **bật** ở kênh này.");
       return;
     }
-
     if (lower === "!bot off") {
       disableChannel(guildId!, channelId);
       const enabled = getEnabledChannels(guildId!);
-      if (enabled.length === 0) {
-        await message.reply("🔕 Bot đã được **tắt** ở kênh này. (Hiện không có kênh nào được bật → bot sẽ phản hồi ở tất cả kênh khi được mention)");
-      } else {
-        await message.reply(`🔕 Bot đã được **tắt** ở kênh này. Bot còn bật ở: ${enabled.map((id) => `<#${id}>`).join(", ")}`);
-      }
+      await message.reply(enabled.length === 0
+        ? "🔕 Bot đã **tắt** ở kênh này. (Chưa giới hạn → bot phản hồi tất cả kênh)"
+        : `🔕 Bot đã **tắt** ở kênh này. Bot còn bật ở: ${enabled.map((id) => `<#${id}>`).join(", ")}`
+      );
       return;
     }
-
     if (lower === "!bot status") {
       const enabled = getEnabledChannels(guildId!);
-      if (enabled.length === 0) {
-        await message.reply("ℹ️ Bot đang phản hồi ở **tất cả kênh** (chưa giới hạn kênh nào).");
-      } else {
-        await message.reply(`ℹ️ Bot chỉ phản hồi ở: ${enabled.map((id) => `<#${id}>`).join(", ")}`);
-      }
+      await message.reply(enabled.length === 0
+        ? "ℹ️ Bot đang phản hồi ở **tất cả kênh**."
+        : `ℹ️ Bot chỉ phản hồi ở: ${enabled.map((id) => `<#${id}>`).join(", ")}`
+      );
       return;
     }
-
     if (lower === "!bot help") {
       await message.reply(
         "**Lệnh quản lý kênh** (cần quyền Manage Channels):\n" +
-        "`!bot on` — Bật bot ở kênh này\n" +
-        "`!bot off` — Tắt bot ở kênh này\n" +
-        "`!bot status` — Xem kênh nào đang bật\n" +
-        "`!bot help` — Hiện trợ giúp"
+        "`/bot-on` hoặc `!bot on` — Bật bot ở kênh này\n" +
+        "`/bot-off` hoặc `!bot off` — Tắt bot ở kênh này\n" +
+        "`/bot-status` hoặc `!bot status` — Xem kênh nào đang bật"
       );
       return;
     }
@@ -86,13 +154,9 @@ client.on(Events.MessageCreate, async (message: Message) => {
   const isMentioned = client.user && message.mentions.has(client.user);
   if (!isMentioned && !isDM) return;
 
-  if (!isChannelEnabled(guildId, channelId)) {
-    return;
-  }
+  if (!isChannelEnabled(guildId, channelId)) return;
 
-  const content = message.content
-    .replace(`<@${client.user?.id}>`, "")
-    .trim();
+  const content = message.content.replace(`<@${client.user?.id}>`, "").trim();
 
   if (!content) {
     await message.reply("Bạn muốn hỏi gì?");
@@ -107,8 +171,7 @@ client.on(Events.MessageCreate, async (message: Message) => {
       messages: [
         {
           role: "system",
-          content:
-            "Bạn là trợ lý AI thân thiện trên Discord. Trả lời ngắn gọn và hữu ích.",
+          content: "Bạn là trợ lý AI thân thiện trên Discord. Trả lời ngắn gọn và hữu ích.",
         },
         { role: "user", content },
       ],
