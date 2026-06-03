@@ -1,5 +1,5 @@
 import { Client, Events, GatewayIntentBits, Message } from "discord.js";
-import { GoogleGenAI } from "@google/genai";
+import OpenAI from "openai";
 import { logger } from "./lib/logger";
 
 const client = new Client({
@@ -11,7 +11,10 @@ const client = new Client({
   ],
 });
 
-const genai = new GoogleGenAI({ apiKey: process.env["GEMINI_API_KEY"] ?? "" });
+const grok = new OpenAI({
+  apiKey: process.env["XAI_API_KEY"],
+  baseURL: "https://api.x.ai/v1",
+});
 
 client.once(Events.ClientReady, (readyClient) => {
   logger.info({ tag: readyClient.user.tag }, "Discord bot is ready");
@@ -37,16 +40,19 @@ client.on(Events.MessageCreate, async (message: Message) => {
   try {
     await message.channel.sendTyping();
 
-    const response = await genai.models.generateContent({
-      model: "gemini-1.5-flash",
-      contents: content,
-      config: {
-        systemInstruction:
-          "Bạn là trợ lý AI thân thiện trên Discord, được cung cấp bởi Gemini (Google). Trả lời ngắn gọn và hữu ích.",
-      },
+    const response = await grok.chat.completions.create({
+      model: "grok-3",
+      messages: [
+        {
+          role: "system",
+          content:
+            "Bạn là trợ lý AI thân thiện trên Discord, được cung cấp bởi Grok (xAI). Trả lời ngắn gọn và hữu ích.",
+        },
+        { role: "user", content },
+      ],
     });
 
-    const reply = response.text;
+    const reply = response.choices[0]?.message?.content;
     if (!reply) {
       await message.reply("Xin lỗi, tôi không thể trả lời ngay lúc này.");
       return;
@@ -61,7 +67,7 @@ client.on(Events.MessageCreate, async (message: Message) => {
       await message.reply(reply);
     }
   } catch (err) {
-    logger.error({ err }, "Error calling Gemini API");
+    logger.error({ err }, "Error calling Grok API");
     await message.reply("Có lỗi xảy ra. Vui lòng thử lại sau.");
   }
 });
