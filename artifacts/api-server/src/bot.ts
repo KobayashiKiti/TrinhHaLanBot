@@ -117,6 +117,7 @@ Phần mềm automation C++/LUA tiên tiến nhất — thông minh, ổn địn
 • Elite Pathing: Vòng lặp merchant thông minh, tránh vật cản.
 
 💎 Bảng giá:
+• Gói cài đặt (Setup): 5 USD
 • 1 Slot: 20 USD
 • 2 Slot: 30 USD
 • Multi-Instance (bot + multiopener): 60 USD
@@ -142,6 +143,7 @@ Khi khách hỏi về Aion 2 hoặc multiaccounting tool Aion, giới thiệu:
 Công cụ automation đáng tin cậy nhất cho Aion 2 — an toàn, nhanh, quản lý multi-account mượt mà.
 
 💎 Bảng giá:
+• Gói cài đặt (Setup): 5 USD
 • 1 Slot: 30 USD
 • Multi-Instance (bot + multiopener): 60 USD
 📌 NOTE: Chúng tôi cam kết giá tốt nhất thị trường! Nếu bạn tìm được giá rẻ hơn, chúng tôi sẵn sàng thấp hơn nữa 😄 Best price guaranteed 100%!!!
