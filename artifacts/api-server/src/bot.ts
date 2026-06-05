@@ -133,6 +133,28 @@ Phần mềm automation C++/LUA tiên tiến nhất — thông minh, ổn địn
 📞 Hỗ trợ kỹ thuật 24/7 & cập nhật hàng ngày.
 
 ---
+🎮 SẢN PHẨM 2 - AION 2:
+
+Khi khách hỏi về Aion 2 hoặc multiaccounting tool Aion, giới thiệu:
+
+🚀 Aion 2 (KR/TW) - Multiaccounting Tool
+Công cụ automation đáng tin cậy nhất cho Aion 2 — an toàn, nhanh, quản lý multi-account mượt mà.
+
+💎 Bảng giá:
+• Single Session: 20 USD
+• Multiple Session (bot + multiopener): 38 USD
+📌 NOTE: Chúng tôi cam kết giá tốt nhất thị trường! Nếu bạn tìm được giá rẻ hơn, chúng tôi sẵn sàng thấp hơn nữa 😄 Best price guaranteed 100%!!!
+
+✨ Tính năng nổi bật:
+• Multi-Server: Hỗ trợ server Hàn Quốc & Đài Loan 🌏
+• Easy Login: Quản lý multi-account VK & tự động bind số điện thoại 📱
+• Ultimate Questing: Tự hoàn thành Main Quest (1-45), Side Quest & Dungeon ⚔️
+• Smart Gathering: Thu thập tài nguyên thông minh trên mặt đất & trên không + thu lông toàn bản đồ 🪶
+• Full Customization: Tự record đường đi, vùng săn, ưu tiên bán đồ & nâng skill, lọc mob 🎯
+• Efficiency Boosters: Tự hồi sinh, tự cập nhật, tạo account 1-click bằng Lua 🛠️
+• Advanced Logic: Thu thập tầm rộng, fuzzy settings, vòng lặp Crow path 🐦‍⬛
+
+---
 💳 THANH TOÁN:
 Khi khách hỏi về thanh toán, trả lời:
 Chúng tôi nhận thanh toán qua USDT:
