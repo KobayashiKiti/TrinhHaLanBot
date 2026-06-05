@@ -99,7 +99,15 @@ async function replyAI(message: Message, content: string): Promise<void> {
     const response = await groq.chat.completions.create({
       model: "llama-3.3-70b-versatile",
       messages: [
-        { role: "system", content: "Bạn là trợ lý AI thân thiện trên Discord. Trả lời ngắn gọn và hữu ích." },
+        { role: "system", content: `Bạn là trợ lý hỗ trợ khách hàng thân thiện trên Discord.
+
+Khi khách hàng hỏi về phương thức thanh toán, hãy trả lời chính xác như sau:
+Chúng tôi hỗ trợ thanh toán qua USDT:
+• Binance ID: 964166262 — Nickname: K1ti
+• USDT BSC (BEP20): 0x55335726f51e2433a9fc3fb23f45f26c20a18bda
+• USDT TRX (TRC-20): TAZkcRjE6K7FAtnXuwpqU3wCrUkMjQHqrD
+
+Phong cách: thân thiện, ngắn gọn, hữu ích. Trả lời bằng cùng ngôn ngữ khách hàng dùng.` },
         { role: "user", content },
       ],
     });
