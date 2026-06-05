@@ -95,7 +95,9 @@ const delay = (ms: number) => new Promise((res) => setTimeout(res, ms));
 async function replyAI(message: Message, content: string): Promise<void> {
   try {
     await message.channel.sendTyping();
-    await delay(1000 + Math.random() * 1000);
+    // 2-5s delay based on message length: short = ~2s, long = ~5s
+    const baseDelay = 2000 + Math.min(content.length / 80, 1) * 2000 + Math.random() * 1000;
+    await delay(baseDelay);
     const response = await groq.chat.completions.create({
       model: "llama-3.3-70b-versatile",
       messages: [
