@@ -255,7 +255,15 @@ client.on(Events.MessageCreate, async (message: Message) => {
   if (!isAutoChannel(guildId!, channelId)) return;
 
   const content = message.content.trim();
-  if (content) await replyAI(message, content);
+  if (!content) return;
+
+  // Discord ID lookup
+  if (/\b(id của tôi|discord id|my id|id của mình|id tôi|show.*id|get.*id)\b/i.test(lower)) {
+    await message.reply(`🪪 Discord ID của bạn: \`${message.author.id}\``);
+    return;
+  }
+
+  await replyAI(message, content);
 });
 
 export function startBot(): void {
