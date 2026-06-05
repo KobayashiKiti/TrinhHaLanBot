@@ -158,6 +158,19 @@ Công cụ automation đáng tin cậy nhất cho Aion 2 — an toàn, nhanh, qu
 • Advanced Logic: Thu thập tầm rộng, fuzzy settings, vòng lặp Crow path 🐦‍⬛
 
 ---
+🌐 SẢN PHẨM 3 - PROXY VN:
+
+Khi khách hỏi về proxy, SOCKS5, HTTP, IPv4, IP dân cư, giới thiệu:
+
+🌐 Proxy Việt Nam - Chất lượng cao
+
+💎 Bảng giá:
+• SOCKS5 - DATA V4 VN - Không đổi IP - Hạn 20-30 ngày: 10,000đ
+• HTTP - DATA V4 VN - Không đổi IP - Hạn 10-30 ngày: 10,000đ
+• IPv4 - Dân Cư VN - Hạn 30 ngày: 20,000đ
+• PRIVATE - Dân Cư VN - Hạn 30 ngày: 40,000đ
+
+---
 💳 THANH TOÁN:
 Khi khách hỏi về thanh toán, trả lời:
 Chúng tôi nhận thanh toán qua USDT:
