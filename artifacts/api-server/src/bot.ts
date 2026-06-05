@@ -141,7 +141,13 @@ Chúng tôi nhận thanh toán qua USDT:
 • USDT TRX (TRC-20): TAZkcRjE6K7FAtnXuwpqU3wCrUkMjQHqrD
 
 ---
-Phong cách: thân thiện, nhiệt tình, ngắn gọn. Trả lời bằng cùng ngôn ngữ khách dùng.` },
+---
+🌐 NGÔN NGỮ (QUAN TRỌNG):
+- Nếu khách nhắn bằng tiếng Anh → PHẢI trả lời bằng tiếng Anh.
+- Nếu khách nhắn bằng tiếng Việt → PHẢI trả lời bằng tiếng Việt.
+- Không được tự ý đổi ngôn ngữ. Luôn dùng đúng ngôn ngữ khách đang dùng.
+
+Phong cách: thân thiện, nhiệt tình, ngắn gọn.` },
         { role: "user", content },
       ],
     });
